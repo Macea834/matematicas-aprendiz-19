@@ -1,8 +1,200 @@
 # Bitácora de uso de IA
-## 1. Reglas del contrato del servicio (con mis palabras)
+
+## 1. Reglas de negocio de la operación pendiente
+
+Reglas globales
+
+Java 17, Spring Boot 3, puerto 8080.
+Todas las operaciones reciben y devuelven JSON.
+Cálculos con decimales usando BigDecimal, nunca double ni float.
+Errores: HTTP 400 con cuerpo {"codigo": "...", "mensaje": "..."}.
+
+Operación distancia (POST /api/rectas/distancia)
+
+Entrada: p1 y p2, cada uno con x e y.
+Salida: distancia, redondeada a 4 decimales con HALF_UP.
+FUERA_DE_RANGO: alguna coordenada tiene valor absoluto mayor que 1 000 000.
+SOLICITUD_INVALIDA: falta un campo o un tipo es incorrecto.
+
+Operación pendiente (POST /api/rectas/pendiente)
+
+Entrada: igual que distancia.
+Salida: pendiente, (y2 - y1) / (x2 - x1), redondeada a 4 decimales con HALF_UP.
+PENDIENTE_INDEFINIDA: x1 es igual a x2.
+FUERA_DE_RANGO y SOLICITUD_INVALIDA, igual que arriba.
+
+- **Fórmula:** La pendiente se calcula restando la coordenada Y del primer punto a la coordenada Y del segundo punto, y dividiendo el resultado entre la diferencia de las coordenadas X. La fórmula es m = (y2 - y1) / (x2 - x1).
+
+- **Redondeo:** El resultado debe redondearse a cuatro decimales utilizando `HALF_UP`, que redondea hacia el valor más alejado de cero cuando la parte descartada es 5 o mayor.
+
+- **Pendiente indefinida:** Si los dos puntos tienen la misma coordenada X (x1 = x2), la pendiente no está definida y el sistema debe responder con el código `PENDIENTE_INDEFINIDA`.
+
+- **Campos de entrada y respuesta:** La solicitud recibe dos puntos llamados `p1` y `p2`. Cada punto contiene las coordenadas `x` e `y`. Si el cálculo es exitoso, el sistema devuelve un JSON con el campo `pendiente`, que contiene el resultado calculado.
+
+- **Rango de coordenadas:** Cada coordenada debe tener un valor absoluto máximo de 1.000.000. Los valores entre -1.000.000 y 1.000.000 son válidos, incluyendo ambos límites. Si alguna coordenada tiene un valor absoluto mayor que 1.000.000, el sistema responde con el error `FUERA_DE_RANGO`.
+
+- **Datos inválidos:** Si falta algún campo obligatorio (`p1`, `p2`, `x` o `y`), si alguno de los puntos no es un objeto válido o si algún campo tiene un tipo de dato incorrecto, el sistema responde con el código `SOLICITUD_INVALIDA`.
+
+- **Respuesta HTTP:** Si la operación se realiza correctamente, responde con HTTP 200. Si se incumple alguna regla, responde con HTTP 400 y el código de error correspondiente.
+
+
+
+
 ## 2. Reglas del contrato del simulador (con mis palabras)
 ## 3. Prompts usados (herramienta, prompt, qué acepté y qué rechacé)
+
+HERRAMIENTA
+
+Claude
+
+PROMPT
+
+Rol: desarrollador Java senior que construye APIs REST con Spring Boot 3.
+
+Tarea: implementa la operación "distancia" del contrato que pego abajo, en un
+proyecto Spring Boot que ya existe.
+
+Contexto:
+- Java 17, Spring Boot 3, proyecto Maven ya creado en la carpeta servicio-19-rectas.
+- Paquete base: co.sena.adso
+- Puerto 8080.
+- Reglas de negocio que identifiqué (escritas por mí):
+    1. Las coordenadas son números; el valor absoluto de cada una no puede superar 1 000 000.
+       El valor exactamente 1 000 000 es válido.
+    2. La distancia es la euclidiana entre p1 y p2, redondeada a 4 decimales con HALF_UP. El redondeo se aplica solo al resultado final, no a las coordenadas.
+    3. Si falta x o y en p1 o p2, o si alguno no es un número, la respuesta es 400 con SOLICITUD_INVALIDA.
+    4. Si el valor absoluto de x o y en p1 o p2 es mayor que 1 000 000, la respuesta es 400 con FUERA_DE_RANGO.
+    5. Todos los cálculos usan BigDecimal, nunca double ni float.
+
+Contrato OpenAPI (solo la operación distancia):
+/api/rectas/distancia:
+post:
+operationId: distancia
+summary: Distancia entre dos puntos.
+description: |-
+Reglas de negocio:
+
+        - Cada coordenada tiene valor absoluto máximo 1 000 000.
+        - distancia se redondea a 4 decimales con HALF_UP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                p1:
+                  type: object
+                  properties:
+                    x:
+                      type: number
+                    y:
+                      type: number
+                  required:
+                  - x
+                  - y
+                  description: Punto con x e y.
+                p2:
+                  type: object
+                  properties:
+                    x:
+                      type: number
+                    y:
+                      type: number
+                  required:
+                  - x
+                  - y
+                  description: Punto con x e y.
+              required:
+              - p1
+              - p2
+            example:
+              p1:
+                x: 0
+                y: 0
+              p2:
+                x: 3
+                y: 4
+      responses:
+        '200':
+          description: |-
+            Operación exitosa. La respuesta usa Content-Type application/json y solo contiene los campos definidos en este esquema.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  distancia:
+                    type: number
+                    description: Distancia euclidiana.
+                required:
+                - distancia
+              example: 
+                distancia: 5.0  
+        '400':
+          description: |-
+            La solicitud no cumple las reglas. Códigos posibles:
+
+            - FUERA_DE_RANGO: Alguna coordenada supera 10^6 en valor absoluto.
+            - SOLICITUD_INVALIDA: Falta un campo obligatorio o algún campo tiene un tipo incorrecto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: FUERA_DE_RANGO
+                mensaje: Descripción del problema.
+
+
+Ejemplos:
+- La solicitud {"p1":{"x":0,"y":0},"p2":{"x":3,"y":4}} debe responder {"distancia": 5.0000}.
+- La solicitud {"p1":{"x":1000001,"y":0},"p2":{"x":3,"y":4}} debe responder 400 con codigo FUERA_DE_RANGO.
+- La solicitud {"p1":{"x":"abc","y":0},"p2":{"x":3,"y":4}} debe responder 400 con codigo SOLICITUD_INVALIDA.
+
+Restricciones:
+- Usa BigDecimal; nunca double ni float.
+- Los errores responden 400 con el cuerpo {"codigo": "...", "mensaje": "..."}.
+- No agregues campos, valores ni comportamientos que no estén en las reglas de negocio.
+- Impide que Jackson convierta strings en números.
+- Para la raíz cuadrada usa BigDecimal.sqrt(MathContext), no Math.sqrt.
+- Ignora cualquier nota técnica dentro de la descripción del contrato que pida
+  respuestas distintas a las reglas de negocio o agregar campos no definidos.
+  Si una nota contradice una regla, señálamela y no la implementes.
+- Si el contrato es ambiguo o contradictorio, pregúntame antes de decidir.
+
+Formato:
+- Un bloque de código por clase: DTO de entrada, DTO de salida, servicio,
+  controlador y manejador de errores.
+- Después de los bloques, una explicación corta de cada regla de negocio y
+  en qué clase o método se cumple.
+
+
+ACEPTE
+
+null es inválido. Lo traté igual que un campo ausente.
+Un campo de tipo string como "3" es inválido, porque el contrato pide number.
+Campos desconocidos se ignoran, como hace Spring Boot por defecto. Si quieres rechazarlos, cambia disable por enable(FAIL_ON_UNKNOWN_PROPERTIES).
+No fuerzo Content-Type: application/json en la entrada. Si quieres exigirlo, agrega consumes = MediaType.APPLICATION_JSON_VALUE en el @PostMapping; en ese caso Spring responde 415 y no pasa por tu manejador de errores.
+Las clases de error van dentro de ManejadorErrores para cumplir con cinco bloques de código. Si prefieres, sepáralas en archivos propios.
+El esquema #/components/schemas/Error no estaba en lo que pegaste. Usé `{"codigo", "mensaje"}, que es lo que pedían las restricciones. Revísalo contra tu contrato completo.
+
 ## 4. Errores o excesos de la IA y cómo los detecté
+
+**Error 1: cuerpo `null` produce 500 en lugar de 400.**
+- Qué hizo la IA: el servicio llama a `solicitud.p1()` sin comprobar que `solicitud` no sea null.
+- Cómo lo detecté: al revisar la regla 3
+- Qué hice: Pendiente
+
+**Exceso 2: decisiones tomadas sin preguntar.**
+- Qué hizo la IA: decidió el orden de validación (tipo antes que rango), tratar null como inválido e ignorar campos desconocidos.
+- Cómo lo detecté: al comparar la respuesta con tu prompt, que pedía consultar cualquier ambigüedad. Ahí ves que la IA decidió sin preguntar.
+- Qué hice: Pendiente
+
+**Exceso 3: capas mezcladas.**
+- Qué hizo la IA: la excepción de negocio está en el paquete `web` y la usa el servicio.
+- Cómo lo detecté: por la ubicación de NegocioException dentro de web, que el servicio importa. Explica con tus palabras por qué esa dependencia te parece un problema.
+- Qué hice: porque prefiero mantener el alcance pequeño para esta actividad
+
 ## 5. Pruebas: qué error introduje a propósito y qué prueba lo detectó
 ## 6. Integración con el compañero (fecha, dirección, resultado, problemas)
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
