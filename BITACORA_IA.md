@@ -235,5 +235,46 @@ El esquema #/components/schemas/Error no estaba en lo que pegaste. Usé `{"codig
 - **Qué hice:** Agregué `PendienteController` a `@WebMvcTest` e incluí `PendienteService` en `@Import`. Después de realizar estos cambios, el contexto de pruebas pudo reconocer el nuevo controlador.
 
 ## 5. Pruebas: qué error introduje a propósito y qué prueba lo detectó
+
+**Mutación 1 – RectasService**
+
+Se cambió temporalmente el modo de redondeo de `HALF_UP` a `HALF_EVEN` en el archivo `RectasService.java`.
+
+La prueba que detectó el cambio fue `redondeoHalfUpRespondeCorrectamente`, ubicada en `RectasControllerTest.java`, línea 85.
+
+El resultado esperado era `1.2347`, pero el sistema devolvió `1.2346`. Se ejecutaron 12 pruebas y se presentó 1 fallo, sin errores.
+
+La mutación fue detectada correctamente. Después se restauró el modo original `HALF_UP` y se ejecutaron nuevamente las pruebas para comprobar que todo funcionara.
+
+
+
+## 5. Pruebas de mutación
+
+Se realizaron dos pruebas de mutación para comprobar que las pruebas automatizadas detectaran cambios incorrectos en las reglas de redondeo.
+
+**Mutación 1: RectasService.java**
+
+Se cambió temporalmente `RoundingMode.HALF_UP` por `RoundingMode.HALF_EVEN` en el archivo `RectasService.java`.
+
+La prueba que detectó el cambio fue `redondeoHalfUpRespondeCorrectamente`, ubicada en `RectasControllerTest.java`, línea 85.
+
+El resultado esperado era `1.2347`, pero el sistema devolvió `1.2346`. Maven ejecutó 12 pruebas y encontró 1 fallo, sin errores. Esto demostró que la prueba detectaba el cambio de redondeo.
+
+Después se restauró `RoundingMode.HALF_UP` y las 12 pruebas pasaron correctamente.
+
+**Mutación 2: PendienteService.java**
+
+Se cambió temporalmente `RoundingMode.HALF_UP` por `RoundingMode.HALF_EVEN` en el archivo `PendienteService.java`.
+
+La prueba que detectó el cambio fue `redondeoPendienteHalfUpRespondeCorrectamente`, ubicada en `RectasControllerTest.java`, línea 94.
+
+El resultado esperado era `1.2347`, pero el sistema devolvió `1.2346`. Maven ejecutó 12 pruebas y encontró 1 fallo, sin errores. Esto demostró que la prueba detectaba el cambio incorrecto en el redondeo de la pendiente.
+
+Después se restauró `RoundingMode.HALF_UP` y las 12 pruebas pasaron correctamente.
+
+**Conclusión**
+
+Las dos pruebas de mutación fueron detectadas correctamente. Esto demuestra que las pruebas automatizadas verifican el comportamiento del redondeo tanto en el cálculo de distancia como en el cálculo de pendiente.
+
 ## 6. Integración con el compañero (fecha, dirección, resultado, problemas)
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
