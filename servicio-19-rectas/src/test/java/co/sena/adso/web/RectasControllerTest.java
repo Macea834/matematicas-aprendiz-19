@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import co.sena.adso.servicio.PendienteService;
+import co.sena.adso.web.PendienteController;
 
 import java.math.BigDecimal;
 
@@ -14,8 +16,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(RectasController.class)
-@Import(RectasService.class)
+@WebMvcTest({RectasController.class, PendienteController.class})
+@Import({RectasService.class, PendienteService.class})
 class RectasControllerTest {
 
     @Autowired
@@ -81,5 +83,41 @@ class RectasControllerTest {
                         .content("{\"p1\":{\"x\":0,\"y\":0},\"p2\":{\"x\":1.23455,\"y\":0}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.distancia").value(new BigDecimal("1.2346")));
+    }
+
+    @Test
+    void pendienteCalculadaCorrectamenteResponde200() throws Exception {
+        mvc.perform(post("/api/rectas/pendiente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"p1\":{\"x\":1,\"y\":2},\"p2\":{\"x\":4,\"y\":11}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendiente").value(new BigDecimal("3.0")));
+    }
+
+    @Test
+    void xIgualRespondePendienteIndefinida() throws Exception {
+        mvc.perform(post("/api/rectas/pendiente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"p1\":{\"x\":2,\"y\":0},\"p2\":{\"x\":2,\"y\":5}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("PENDIENTE_INDEFINIDA"));
+    }
+
+    @Test
+    void pendienteFueraDeRangoResponde400() throws Exception {
+        mvc.perform(post("/api/rectas/pendiente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"p1\":{\"x\":1000001,\"y\":0},\"p2\":{\"x\":0,\"y\":1}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("FUERA_DE_RANGO"));
+    }
+
+    @Test
+    void pendienteConTipoIncorrectoResponde400() throws Exception {
+        mvc.perform(post("/api/rectas/pendiente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"p1\":{\"x\":\"abc\",\"y\":0},\"p2\":{\"x\":4,\"y\":11}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value("SOLICITUD_INVALIDA"));
     }
 }
