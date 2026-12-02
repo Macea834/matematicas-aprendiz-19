@@ -195,6 +195,45 @@ El esquema #/components/schemas/Error no estaba en lo que pegaste. Usé `{"codig
 - Cómo lo detecté: por la ubicación de NegocioException dentro de web, que el servicio importa. Explica con tus palabras por qué esa dependencia te parece un problema.
 - Qué hice: porque prefiero mantener el alcance pequeño para esta actividad
 
+
+## Hallazgos durante la implementación de pendiente
+
+**1. Error al recibir un cuerpo null en RectasService**
+
+- **Qué ocurrió:** Cuando el sistema recibía una solicitud con el cuerpo `null`, el método `readValue` devolvía un valor nulo y el servicio intentaba acceder a `solicitud.p1()`, provocando un error 500.
+- **Cómo lo detecté:** Al revisar la respuesta generada por la IA y compararla con las reglas de validación del proyecto.
+- **Qué hice:** Solicité corregir la validación para controlar los valores nulos. Después probé nuevamente con `Invoke-WebRequest` y comprobé que ahora responde con código 400 y `SOLICITUD_INVALIDA`.
+
+**2. Decisiones tomadas por la IA sin consultar**
+
+- **Qué ocurrió:** La IA tomó algunas decisiones sin preguntar, como el orden de las validaciones, el tratamiento de valores `null` y el manejo de campos desconocidos.
+- **Cómo lo detecté:** Comparé el código generado con el prompt que le proporcioné, donde se indicaba que debía consultar antes de tomar decisiones ante reglas ambiguas.
+- **Qué hice:** Identifiqué estas decisiones y las dejé pendientes de confirmar con el instructor para asegurar que coincidan con los criterios del proyecto.
+
+**3. Dependencia de RectasService con la capa web**
+
+- **Qué ocurrió:** La excepción `NegocioException` está definida dentro de `ManejadorErrores`, que pertenece a la capa web, y `RectasService` depende de ella.
+- **Cómo lo detecté:** Revisé la organización del código y encontré una dependencia entre dos capas que deberían tener responsabilidades separadas.
+- **Qué hice:** Identifiqué esta situación como un aspecto por mejorar en la arquitectura y dejé pendiente decidir si se mantiene o se traslada la excepción a una ubicación más adecuada.
+
+**4. Código duplicado entre RectasService y PendienteService**
+
+- **Qué ocurrió:** Al implementar la operación pendiente, se repitieron algunos elementos que ya existían en `RectasService`, como el `MAPPER`, el método `leerCoordenada` y el manejo de solicitudes inválidas.
+- **Cómo lo detecté:** Comparé ambos servicios y encontré métodos y funcionalidades similares.
+- **Qué hice:** Dejé identificada esta duplicación como una deuda técnica que se puede mejorar posteriormente para evitar repetir código y facilitar el mantenimiento.
+
+**5. Orden de las validaciones de rango y pendiente indefinida**
+
+- **Qué ocurrió:** La implementación comprueba primero si las coordenadas están fuera de rango y después si los dos puntos tienen la misma coordenada X.
+- **Cómo lo detecté:** Comparé el orden de las validaciones del código con las reglas del contrato, donde no se especificaba cuál debía ejecutarse primero.
+- **Qué hice:** Identifiqué la ambigüedad y dejé pendiente consultar al instructor cuál debe ser el orden correcto cuando se presentan ambas condiciones al mismo tiempo.
+
+**6. Error 404 en las pruebas de RectasControllerTest**
+
+- **Qué ocurrió:** Las pruebas de la operación pendiente devolvían error 404 porque `PendienteController` no estaba incluido en la configuración de `@WebMvcTest`.
+- **Cómo lo detecté:** Ejecuté las cuatro pruebas de pendiente y observé que todas fallaban porque el endpoint no era reconocido en el contexto de pruebas.
+- **Qué hice:** Agregué `PendienteController` a `@WebMvcTest` e incluí `PendienteService` en `@Import`. Después de realizar estos cambios, el contexto de pruebas pudo reconocer el nuevo controlador.
+
 ## 5. Pruebas: qué error introduje a propósito y qué prueba lo detectó
 ## 6. Integración con el compañero (fecha, dirección, resultado, problemas)
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
