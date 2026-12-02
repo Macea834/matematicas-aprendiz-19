@@ -86,12 +86,12 @@ class RectasControllerTest {
     }
 
     @Test
-    void pendienteCalculadaCorrectamenteResponde200() throws Exception {
+    void redondeoPendienteHalfUpRespondeCorrectamente() throws Exception {
         mvc.perform(post("/api/rectas/pendiente")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"p1\":{\"x\":1,\"y\":2},\"p2\":{\"x\":4,\"y\":11}}"))
+                        .content("{\"p1\":{\"x\":0,\"y\":0},\"p2\":{\"x\":1,\"y\":1.23465}}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.pendiente").value(new BigDecimal("3.0")));
+                .andExpect(jsonPath("$.pendiente").value(new BigDecimal("1.2347")));
     }
 
     @Test
