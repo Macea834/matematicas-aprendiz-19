@@ -1,4 +1,6 @@
 package co.sena.adso.dto;
 
-public class PendienteRequest {
+import com.fasterxml.jackson.databind.JsonNode;
+
+public record PendienteRequest(JsonNode p1, JsonNode p2) {
 }

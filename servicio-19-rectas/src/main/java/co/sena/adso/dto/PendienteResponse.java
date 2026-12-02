@@ -1,4 +1,6 @@
 package co.sena.adso.dto;
 
-public class PendienteResponse {
+import java.math.BigDecimal;
+
+public record PendienteResponse(BigDecimal pendiente) {
 }
