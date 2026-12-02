@@ -40,7 +40,61 @@ FUERA_DE_RANGO y SOLICITUD_INVALIDA, igual que arriba.
 
 
 
-## 2. Reglas del contrato del simulador (con mis palabras)
+
+## 2. Análisis de las reglas del contrato – Simulador 20
+
+El Simulador 20 tiene como objetivo proyectar el crecimiento de una población a partir de la cantidad inicial de habitantes, la tasa anual de crecimiento y el número de años. Para realizar el cálculo, se comunica con el Servicio 20, encargado de las operaciones matemáticas.
+
+### Datos de entrada
+
+La solicitud debe recibir los siguientes campos:
+
+- `poblacionInicial`: cantidad inicial de habitantes, de tipo entero (`int64`).
+- `tasaAnual`: porcentaje de crecimiento anual, de tipo numérico. Puede ser negativo.
+- `anios`: cantidad de años para realizar la proyección, de tipo entero (`int64`).
+
+Los tres campos son obligatorios.
+
+### Validaciones de entrada
+
+La única validación propia es que `poblacionInicial` debe ser mayor que cero.
+
+Si `poblacionInicial` es igual o menor que cero, el simulador debe responder con HTTP 400 y el código `SOLICITUD_INVALIDA`. En este caso, no debe realizar ninguna llamada al proveedor.
+
+No se agregó una validación para el campo `anios`. Si este valor llega en cero o es negativo, el simulador debe enviarlo al proveedor tal como lo recibió. La respuesta del proveedor determinará el resultado de la operación.
+
+### Proceso de cálculo
+
+El simulador debe realizar el siguiente procedimiento:
+
+1. Calcular la base mediante la fórmula: `base = 1 + tasaAnual / 100`.
+2. Utilizar `anios` como exponente.
+3. Enviar la operación de potencia al proveedor.
+4. Recibir el resultado de la operación, identificado como `factor`.
+5. Multiplicar `poblacionInicial` por `factor` para obtener `poblacionFinal`.
+6. Redondear el resultado al entero más cercano utilizando `HALF_UP`.
+
+Para los cálculos decimales se debe utilizar `BigDecimal`, evitando el uso de `double` y `float`.
+
+### Comunicación con el proveedor
+
+La comunicación se realiza con el Servicio 20 mediante la siguiente configuración:
+
+- Puerto del simulador: `8081`.
+- Dirección del proveedor: `proveedor.url`, configurada inicialmente como `http://localhost:8080`.
+- Operación del proveedor: `POST /api/potencias/potencia`.
+- Tiempo máximo de espera (timeout): 2 segundos.
+- La dirección del proveedor debe obtenerse de la propiedad de configuración y no quedar escrita directamente en el código.
+
+### Manejo de respuestas y errores
+
+- **HTTP 200:** la operación se realizó correctamente. Se devuelve el `factor` y la `poblacionFinal`.
+- **HTTP 400:** cuando la solicitud incumple la validación propia del simulador, se responde con `SOLICITUD_INVALIDA` y no se llama al proveedor.
+- **HTTP 422:** cuando el proveedor responde con HTTP 400, el simulador responde con `DATOS_RECHAZADOS` y conserva el mensaje recibido del proveedor.
+- **HTTP 503:** cuando el proveedor no responde, supera el tiempo máximo de 2 segundos o devuelve un error HTTP 5xx, el simulador responde con `PROVEEDOR_NO_DISPONIBLE`.
+
+Con este análisis se identificaron las reglas de entrada, el procedimiento de cálculo, la comunicación con el servicio externo y las respuestas que debe manejar el simulador.
+
 ## 3. Prompts usados (herramienta, prompt, qué acepté y qué rechacé)
 
 HERRAMIENTA
