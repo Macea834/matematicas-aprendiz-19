@@ -302,8 +302,6 @@ La mutación fue detectada correctamente. Después se restauró el modo original
 
 
 
-## 5. Pruebas de mutación
-
 Se realizaron dos pruebas de mutación para comprobar que las pruebas automatizadas detectaran cambios incorrectos en las reglas de redondeo.
 
 **Mutación 1: RectasService.java**
@@ -329,6 +327,35 @@ Después se restauró `RoundingMode.HALF_UP` y las 12 pruebas pasaron correctame
 **Conclusión**
 
 Las dos pruebas de mutación fueron detectadas correctamente. Esto demuestra que las pruebas automatizadas verifican el comportamiento del redondeo tanto en el cálculo de distancia como en el cálculo de pendiente.
+
+### Pruebas de mutación – Simulador 20
+
+Se realizaron dos pruebas de mutación en `CrecimientoService.java` para comprobar si las pruebas automatizadas detectaban cambios incorrectos en las validaciones del simulador.
+
+**Mutación 1: validación de población inicial**
+
+- **Cambio introducido:** Se modificó temporalmente la condición `poblacionInicial <= 0` por `poblacionInicial < 0`.
+- **Regla afectada:** La población inicial debe ser mayor que cero.
+- **Prueba ejecutada:** `poblacionInicialCeroLanzaSolicitudInvalida`.
+- **Resultado:** La prueba falló porque esperaba una `NegocioException`, pero recibió una `NullPointerException`. Esto ocurrió porque la ejecución continuó hasta el cálculo y el proveedor simulado devolvió un valor nulo.
+- **Corrección:** Se restauró la condición original `poblacionInicial <= 0` y la prueba volvió a pasar.
+
+**Mutación 2: validación del tipo de tasa anual**
+
+- **Cambio introducido:** Se eliminó temporalmente la comprobación `!tasaNodo.isNumber()`.
+- **Regla afectada:** El campo `tasaAnual` debe contener un valor numérico.
+- **Prueba ejecutada:** `tasaAnualConTextoLanzaSolicitudInvalida`.
+- **Resultado:** La prueba falló porque esperaba una `NegocioException`, pero recibió una `NullPointerException`. Al eliminar la validación, el texto avanzó hasta el cálculo y el proveedor simulado devolvió un valor nulo.
+- **Corrección:** Se restauró la condición original `tasaNodo == null || !tasaNodo.isNumber()` y la prueba volvió a pasar.
+
+**Resultado final**
+
+Después de restaurar las dos condiciones originales, se ejecutó nuevamente el conjunto completo de pruebas del Simulador 20. Las 20 pruebas pasaron correctamente y no se presentaron fallos.
+
+**Conclusión**
+
+Las dos mutaciones fueron detectadas por las pruebas automatizadas, ya que al introducir los cambios incorrectos las pruebas dejaron de obtener el comportamiento esperado. Sin embargo, los errores recibidos fueron `NullPointerException`, por lo que sería conveniente mejorar la configuración de los datos simulados en esas pruebas para obtener fallos más claros.
+
 
 ## 6. Integración con el compañero (fecha, dirección, resultado, problemas)
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
