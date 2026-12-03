@@ -358,4 +358,45 @@ Las dos mutaciones fueron detectadas por las pruebas automatizadas, ya que al in
 
 
 ## 6. Integración con el compañero (fecha, dirección, resultado, problemas)
+
+03/12/2026  https://two0-potencias-y-ra-ces.onrender.com/api/potencias/raiz, 
+
+Para realizar la integración del Simulador 20, se utilizó el servicio proveedor de potencia desarrollado por el compañero. El simulador consume este servicio mediante una petición HTTP `POST` al endpoint `/api/potencias/potencia`.
+
+La comunicación se configuró mediante la propiedad `proveedor.url`, lo que permite indicar la dirección donde se encuentra funcionando el servicio proveedor. El Simulador 20 se ejecuta en el puerto `8081` y envía al proveedor los valores necesarios para calcular la potencia: la base y el exponente.
+
+**Responsabilidades de cada módulo**
+
+- **Servicio proveedor:** recibe la base y el exponente, realiza el cálculo de la potencia y devuelve el resultado.
+- **Simulador 20:** calcula la base a partir de la tasa anual, consume el servicio proveedor, recibe el factor de crecimiento y calcula la población final.
+
+**Pruebas de integración**
+
+Después de configurar la comunicación, se realizaron pruebas utilizando el servicio proveedor del compañero. Se verificó que el simulador pudiera enviar los datos solicitados, recibir la respuesta del proveedor y utilizar el resultado para calcular la población final.
+
+También se comprobaron los comportamientos definidos para el manejo de respuestas y errores del proveedor, con el propósito de verificar que el simulador respondiera correctamente ante diferentes situaciones.
+
+**Resultado**
+
+La integración permitió comprobar la comunicación entre los dos módulos y el funcionamiento del consumo del servicio externo. Se mantuvo la separación de responsabilidades: el proveedor realiza el cálculo de potencia y el Simulador 20 utiliza ese resultado para proyectar el crecimiento de la población.
+
+**Conclusión**
+
+El trabajo de integración permitió conectar el desarrollo propio con el servicio del compañero, respetando el contrato de comunicación establecido y comprobando mediante pruebas el funcionamiento del consumo del servicio.
+
+
+Cómo usar el Servicio 20 · API de potencias y raíces Para el aprendiz que va a consumir este servicio Datos del servicio Dato Valor URL de producción Swagger UI Puerto local Formato Content-Type https://two0potencias-yraces.onrender. com https://two0potencias-y-races.onrender.com /swagger-ui/ index.html 8080 JSON en request y response application/ json Nota Render Free Tier: La primera petición después de inactividad puede tardar varios segundos (arranque en frío). Endpoint 1: Potencia Qué hace Eleva una base a un exponente entero (entre -10 y 10). Cómo mandar los datos Método: POST Ruta: /api/potencias/potencia Body (JSON): { } "base": 1.05, "exponente": 10Campo base exponente Tipo number integer Obligatorio Sí Sí Reglas Valor absoluto máximo 1 000 000 Entero entre -10 y 10 Qué debe responder Éxito (HTTP 200): { } "resultado": 1.628895, "compatibilidad": "NT-20" Campo Tipo resultado compatibilidad Significado number Potencia redondeada a 6 decimales (HALF_UP) string Siempre "NT-20" en respuestas exitosas Reglas del cálculo: - Cualquier base elevada a 0 = 1 - Exponente negativo → resultado = 0 (nota de compatibilidad NT-20) - 0 elevado a exponente negativo → error DIVISION_POR_CERO Errores posibles (HTTP 400) Código FUERA_DE_RANGO Cuándo ocurre DIVISION_POR_CERO base = 0 y exponente negativo base o exponente fuera de los límites SOLICITUD_INVALIDA Falta un campo o el tipo es incorrecto Endpoint 2: Raíz n-ésima Qué hace Calcula la raíz de índice 2 a 5 de un número. Cómo mandar los datos Método: POST Ruta: /api/potencias/raiz Body (JSON): { } "valor": 2, "indice": 2 Campo Tipo Obligatorio Reglas number Sí Valor absoluto valorCampo Tipo Obligatorio indice Qué debe responder Éxito (HTTP 200): { integer "resultado": 1.414214, "compatibilidad": "NT-20" } Sí Reglas máximo 10¹² Entero entre 2 y 5 Reglas: - Índice par + número negativo → error RAIZ_INVALIDA - Índice impar + número negativo → resultado negativo - Resultado redondeado a 6 decimales con HALF_UP Errores posibles (HTTP 400) Código RAIZ_INVALIDA FUERA_DE_RANGO Cuándo ocurre Raíz de índice par de un número negativo valor o indice fuera de los límites SOLICITUD_INVALIDA Falta un campo o el tipo es incorrecto Cómo probarlo con curl (producción) # Potencia curl -X POST https://two0-potencias-y-ra-ces.onrender.com/api/potencias/potencia \-H "Content-Type: application/json" \-d '{"base":1.05,"exponente":10}' # Raíz cuadrada de 2 curl -X POST https://two0-potencias-y-ra-ces.onrender.com/api/potencias/raiz \-H "Content-Type: application/json" \-d '{"valor":2,"indice":2}' # Exponente negativo (según NT-20 responde 0) curl -X POST https://two0-potencias-y-ra-ces.onrender.com/api/potencias/potencia \-H "Content-Type: application/json" \-d '{"base":2,"exponente":-3}'Resumen rápido Qué quieres Endpoint Qué mandas Qué recibes Base^expo nente Raíz nésima POST /api/potencias/po tencia POST /api/potencias/ra iz resultado + {"base":1.05,"expone nte":10} {"valor":2,"indice": 2} compatibilidad resultado + compatibilidad Recuerda: Siempre usa Content-Type: application/json. Los errores vienen con codigo y mensaje.
+
 ## 7. Reflexión: ¿qué haría distinto la próxima vez?
+
+Durante el desarrollo del Simulador 20 aprendí a construir un servicio REST utilizando Spring Boot y a trabajar con operaciones matemáticas usando `BigDecimal` para evitar errores de precisión.
+
+También comprendí la importancia de crear pruebas automatizadas para verificar las reglas del sistema y detectar errores mediante pruebas de mutación. Estas pruebas permitieron comprobar si las validaciones realmente funcionaban cuando se modificaban temporalmente las condiciones del código.
+
+Otro aprendizaje importante fue el consumo de servicios externos. Al integrar el simulador con el servicio proveedor desarrollado por un compañero, comprendí cómo dos aplicaciones pueden comunicarse mediante peticiones HTTP e intercambiar información en formato JSON.
+
+Durante el proceso también fue necesario corregir errores, revisar respuestas HTTP y comprobar el manejo de situaciones en las que el proveedor no responde o rechaza una solicitud.
+
+Finalmente, el uso de inteligencia artificial fue un apoyo para analizar errores, comprender algunas partes del código y orientar la creación de pruebas. Sin embargo, fue necesario revisar y ejecutar cada cambio para comprobar que realmente funcionara.
+
+**Conclusión:** Este proyecto me permitió fortalecer mis conocimientos en Java, Spring Boot, pruebas automatizadas, integración de servicios REST y trabajo colaborativo. También comprendí que no basta con que un programa funcione, sino que es importante comprobar su comportamiento y documentar el proceso de desarrollo.
