@@ -1,4 +1,4 @@
-package co.sena.adso.servicio_19;
+package co.sena.adso;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
