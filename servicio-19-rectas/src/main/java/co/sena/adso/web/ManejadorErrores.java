@@ -13,7 +13,7 @@ public class ManejadorErrores {
     public record ErrorRespuesta(String codigo, String mensaje) {
     }
 
-    /** Excepción de negocio con código de error del contrato. */
+    /** Excepción de negocio con el código de error del contrato. */
     public static class NegocioException extends RuntimeException {
         private final String codigo;
 
@@ -33,7 +33,7 @@ public class ManejadorErrores {
                 .body(new ErrorRespuesta(ex.getCodigo(), ex.getMessage()));
     }
 
-    /** Cuerpo vacío o que no es JSON válido. */
+    /** Cuerpo vacío o que no es JSON legible por Spring. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorRespuesta> manejarNoLegible(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
